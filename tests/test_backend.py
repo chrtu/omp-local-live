@@ -19,7 +19,7 @@ from omp_local_live.config import BackendConfig
 # Stands in for llama-server: answers /v1/models with the alias it was given, but only to the key in LLAMA_API_KEY.
 # __MARKER__: exit 1 on the first launch (empty: never). __IDENT__: the id to report.
 HTTP_CHILD = """
-import http.server, json, os, sys
+import http.server, json, os, socketserver, sys
 args = sys.argv[1:]
 alias = os.environ["LLAMA_ARG_ALIAS"]
 port = int(args[args.index("--port") + 1])
@@ -39,7 +39,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
     def log_message(self, *args):
         pass
-http.server.HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+class Server(http.server.HTTPServer):
+    # HTTPServer's own bind looks up the host name, which stalls on GitHub's Macs: actions/runner-images#14409
+    server_bind = socketserver.TCPServer.server_bind
+Server(("127.0.0.1", port), Handler).serve_forever()
 """
 
 
