@@ -1,0 +1,44 @@
+name: Bug report
+description: The bridge does not do what the README says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Report it privately, as described in the [security policy](https://github.com/chrtu/omp-local-live/security/policy).
+
+        Issues are public. Logs can contain what you said, and `config.local.toml` can contain an API key: remove both before you post.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Add the output of each command.
+      value: |
+        omp --version:
+        llama-server --version:
+        sw_vers -productVersion:
+        git rev-parse --short HEAD:
+    validations:
+      required: true
+  - type: dropdown
+    id: start
+    attributes:
+      label: How the bridge starts
+      options:
+        - launchd
+        - uv run omp-local-live serve
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The part around the problem, from `logs/bridge.log` with launchd or from the terminal otherwise. If the model did not start, also from `logs/llama-server.log`.
+      render: text

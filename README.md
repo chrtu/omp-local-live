@@ -213,7 +213,7 @@ Nothing rotates the logs. Delete them when you no longer need them.
 
 ## Security
 
-The bridge is built for one user on one Mac. What it protects, and what it does not:
+The bridge is built for one user on one Mac. To report a vulnerability, see [SECURITY.md](SECURITY.md). What the bridge protects, and what it does not:
 
 - **Requests.** A request must have exactly one `Host` header. Missing or duplicate `Host` headers, or an absolute request target whose authority disagrees with `Host`, get HTTP 400. An untrusted `Host` gets HTTP 421. If an `Origin` is present, it must be `http://` on a trusted authority or the request gets HTTP 403. These checks also apply to `/healthz`.
 - **API key.** When `server.api_key` (or `OMP_LOCAL_LIVE_API_KEY`) is set, every request needs `Authorization: Bearer <key>`, or gets HTTP 401. Only `/healthz` is exempt; it returns `{"ok": true}` and nothing else.
@@ -255,6 +255,10 @@ What remains:
 The test client strips ICE candidates from its offer, as omp's native peer may, so the bridge has to learn them from the connectivity checks.
 
 `tests/.cache/metrics.json` receives latency and memory figures. `uv run python scripts/measure_load.py` measures cold and warm model load.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the setup, the tests and what a pull request needs.
 
 ## Third-party components
 
