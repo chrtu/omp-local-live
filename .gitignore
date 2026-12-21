@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+models/
+logs/
+tests/.cache/
+.pytest_cache/
+config.local.toml
+.DS_Store
+*.gguf
+*.onnx

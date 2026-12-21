@@ -1,0 +1,112 @@
+# omp-local-live configuration. Paths are relative to this file.
+# The voice model only listens and speaks: it transcribes what you say and hands it to omp's agent, then reads
+# the agent's answers aloud. It never answers on its own and never calls tools.
+#
+# Layers, lowest first: this file; config.local.toml next to it (git-ignored, for personal settings); overrides.toml
+# in the state directory (changes made through the MCP server); CLI flags (serve --port, --model); the
+# OMP_LOCAL_LIVE_API_KEY environment variable when set. Tables merge key by key, other values replace. A file given
+# with --config skips config.local.toml; CLI flags and the key variable still apply.
+# Everything here is trusted input: backend.llama_server names the executable the bridge runs, and extra_args are
+# passed to it as arguments. An mlx profile's command is validated but not run in this release.
+
+[server]
+host = "127.0.0.1"
+port = 8765
+# omp's live.endpoint is http://<host>:<port><base_path>
+base_path = "/v1"
+# When set, omp must send it as live.apiKey (Authorization: Bearer <key>).
+api_key = ""
+# A call whose WebSocket and WebRTC are not both connected within this many seconds after the SDP answer is torn down.
+ws_connect_timeout = 30
+log_level = "INFO"
+
+[backend]
+# Looked up on PATH, or give an absolute path. The launchd job's PATH has Homebrew's directories.
+llama_server = "llama-server"
+# Hugging Face GGUF repo and quantization; files live in <models_dir>/<repo name>/.
+# Alternative (same speech quality here, about 175 MB more, adds vision): model = "LiquidAI/LFM3-Omni-2B-GGUF"
+model = "LiquidAI/LFM3-Audio-2B-GGUF"
+quant = "Q4_K_M"
+models_dir = "models"
+# Context tokens, one KV cache shared by llama-server's 2 slots (transcription and speech).
+context = 4096
+# llama-server listens on 127.0.0.1 at this port; 0 picks a free port per call.
+port = 0
+# Startup budget in seconds, shared across spawn attempts while waiting for /v1/models to list the per-spawn alias.
+load_timeout = 120
+extra_args = []
+# Log file for the llama-server child.
+log_file = "logs/llama-server.log"
+
+[conversation]
+# LFM3 voices: "female" or "male". omp's live.voice overrides this when it is one of the two.
+voice = "female"
+# Speech speed, 1.0 to 2.0, pitch preserved.
+speed = 1.25
+# Speech language when a text gives no clear hint: "de" or "en". Otherwise the language of the text is used.
+fallback_language = "de"
+# Units spelled out for the speech only (the transcript keeps the symbols). Built in: ms, GB, km/h, °C, ... in German
+# and English. Add or override symbols here; the words are said verbatim for singular and plural, or give
+# { singular = "...", plural = "..." }.
+# [conversation.units]
+# "tok/s" = "tokens per second"
+# "GB" = { singular = "gig", plural = "gigs" }
+
+# Shell commands in answers (`uv sync`, `git status -s`) are spoken as a short phrase; the transcript keeps the text.
+# Phrases per language and kind (inline, inline_plural, inline_dative, inline_plural_dative, sentence, sentence_plural); a kind that is set replaces its built-in list. The dative kinds are German only, after a preposition; their phrases carry their own article.
+[conversation.commands]
+enabled = true
+# [conversation.commands.en]
+# inline = ["the command shown on screen"]
+
+# Text to speech. Without a [tts] table the answers are spoken by LFM3 (the model that also transcribes), with the
+# voice above. A profile names a backend; default picks the profile a call uses.
+# [tts]
+# default = "lfm3"
+#
+# [tts.profiles.lfm3]
+# backend = "lfm3"
+# voice = "female"          # "female" or "male"; empty uses the voice above
+#
+# Config-only in this release: mlx profiles are validated but never launched. If selected as the default,
+# call setup returns HTTP 503 before starting any model. Keep default = "lfm3".
+# command is a list of launcher arguments; the bridge does not check the weights' license.
+# [tts.profiles.big]
+# backend = "mlx"
+# command = ["/absolute/path/to/mlx_audio.server"]
+# model = "<mlx-audio model id>"
+# voice = "<preset speaker>"    # or ref_audio = "voices/me.wav" with ref_text = "<its transcript>"
+# lang_code = "auto"
+# load_timeout = 120
+
+[vad]
+# Timings are approximate: they are rounded to 32 ms VAD windows.
+model = "models/silero/silero_vad.onnx"
+# Speech probability that starts speech, and the lower one that ends it.
+threshold = 0.5
+neg_threshold = 0.35
+# Speech must last this long to open a user turn (shorter blips are ignored).
+min_speech_ms = 200
+# About this much silence ends a user turn and sends it to omp.
+silence_ms = 3000
+# After about this much silence the utterance is transcribed ahead of time; speech that resumes discards it.
+early_ms = 200
+# Audio kept from before the detected speech start.
+preroll_ms = 300
+# Speech while an answer plays must last this long to interrupt it.
+barge_in_ms = 300
+
+# Spoken triggers that expand into longer text before omp gets the transcript. Matched case-insensitively as whole
+# words; the expansion replaces only the matched words, and punctuation around the trigger stays. Personal prompts stay
+# out of this file: copy an entry into config.local.toml to enable it. Shipped as an example:
+#
+# [replacements]
+# orchestrate = """Live voice orchestration mode. The user talks to you by voice and you are only the orchestrator of this session.
+# - Keep every reply short: one to three spoken sentences, no markdown, no code, no lists.
+# - Do not do coding, planning, research or review work yourself. Hand each of them off to a subagent with the task tool, and keep talking with the user while it runs in the background.
+# - Pick the subagent and its model by difficulty: scout or sonic on a light model for lookups, searches and mechanical edits; task on a stronger model for implementation; reviewer for reviews; the biggest model with high effort only for hard planning, architecture or debugging.
+# - Tell the user in one sentence what you started, then report the result briefly when the agent finishes.
+# - Ask at most one clarifying question at a time, and only when you cannot proceed without it.
+# Stay in this mode for the rest of the session"""
+# standup = "Please summarize what changed since yesterday's standup, grouped by branch"
+# "good morning team" = "Good morning team, read the open issues first"

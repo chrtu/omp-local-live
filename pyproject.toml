@@ -1,0 +1,52 @@
+[project]
+name = "omp-local-live"
+version = "0.1.0"
+description = "Local backend for omp /live: on-demand llama-server speech to text and text to speech behind a WebRTC bridge"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "chrtu", email = "94194479+chrtu@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+    "av==19.1.0",
+    "aiohttp>=3.14.5",
+    "aiortc>=1.17.2",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2,<3", "jsonschema>=4.26"]
+
+[project.urls]
+Repository = "https://github.com/chrtu/omp-local-live"
+
+[project.scripts]
+omp-local-live = "omp_local_live:main"
+
+[build-system]
+requires = ["uv_build>=0.8.14,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-ra -m 'not live'"
+markers = ["live: needs the downloaded models, llama-server, macOS `say` and ffmpeg; run with `-m live`"]

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>dev.omp-local-live</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>@PROJECT@/.venv/bin/omp-local-live</string>
+        <string>serve</string>
+        <string>--launchd</string>
+        <string>--idle-exit</string>
+        <string>60</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>@PROJECT@</string>
+    <!-- launchd's default PATH lacks Homebrew, where the default backend.llama_server is found. -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+    <!-- launchd holds the port and starts the bridge on the first connection; the bridge exits after 60 idle seconds. -->
+    <key>Sockets</key>
+    <dict>
+        <key>Listeners</key>
+        <dict>
+            <key>SockNodeName</key>
+            <string>127.0.0.1</string>
+            <key>SockServiceName</key>
+            <string>@PORT@</string>
+            <key>SockFamily</key>
+            <string>IPv4</string>
+            <key>SockType</key>
+            <string>stream</string>
+        </dict>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>@PROJECT@/logs/bridge.log</string>
+    <key>StandardErrorPath</key>
+    <string>@PROJECT@/logs/bridge.log</string>
+</dict>
+</plist>
