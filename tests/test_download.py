@@ -1,5 +1,6 @@
 import hashlib
 import re
+import socketserver
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -58,7 +59,11 @@ def serve():
             def log_message(self, *args):
                 pass
 
-        srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        class Server(ThreadingHTTPServer):
+            # HTTPServer's own bind looks up the host name, which stalls on GitHub's Macs: actions/runner-images#14409
+            server_bind = socketserver.TCPServer.server_bind
+
+        srv = Server(("127.0.0.1", 0), Handler)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         servers.append(srv)
         return f"http://127.0.0.1:{srv.server_address[1]}/model.gguf"
